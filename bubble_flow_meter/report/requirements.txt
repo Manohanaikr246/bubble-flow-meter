@@ -1,0 +1,19 @@
+# Core image processing and numerical
+opencv-python>=4.8.0
+numpy>=1.24.0
+scipy>=1.10.0
+
+# Data handling and output
+pandas>=2.0.0
+
+# Visualization
+matplotlib>=3.7.0
+
+# Profiling (CPU / memory / thread sampling)
+psutil>=5.9.0
+
+# Progress bars for batch runs (optional but recommended)
+tqdm>=4.65.0
+
+# Kalman filtering -- planned enhancement to Algorithm 1's tracker (optional, not yet used)
+filterpy>=1.4.5

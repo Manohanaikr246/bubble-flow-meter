@@ -1,0 +1,18 @@
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Large raw video dataset
+bubble_flow_meter/data/raw_videos/
+
+# Generated extracted frames
+bubble_flow_meter/data/extracted_frames/
+
+# Environment/secrets
+.env
+
+# Temporary files
+*.tmp

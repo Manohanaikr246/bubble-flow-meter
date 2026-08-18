@@ -1,0 +1,17 @@
+{
+  "video_filename": "WA0009.mp4",
+  "total_capacity_ml": 500.0,
+  "tick1_point_px": [
+    338,
+    406
+  ],
+  "tick1_volume_ml": 100.0,
+  "tick2_point_px": [
+    339,
+    145
+  ],
+  "tick2_volume_ml": 400.0,
+  "slope_ml_per_px": -1.1494252873563218,
+  "intercept_ml": 566.6666666666666,
+  "ml_per_pixel": 1.1494252873563218
+}

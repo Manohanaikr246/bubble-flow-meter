@@ -1,0 +1,17 @@
+{
+  "video_filename": "500 slow (2).mp4",
+  "total_capacity_ml": 500.0,
+  "tick1_point_px": [
+    1281,
+    919
+  ],
+  "tick1_volume_ml": 100.0,
+  "tick2_point_px": [
+    1276,
+    276
+  ],
+  "tick2_volume_ml": 400.0,
+  "slope_ml_per_px": -0.4665629860031104,
+  "intercept_ml": 528.7713841368584,
+  "ml_per_pixel": 0.4665629860031104
+}

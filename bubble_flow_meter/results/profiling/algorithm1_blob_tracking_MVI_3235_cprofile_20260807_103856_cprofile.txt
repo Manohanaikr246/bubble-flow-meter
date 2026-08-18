@@ -1,0 +1,23 @@
+         1721190 function calls (1721172 primitive calls) in 76.880 seconds
+
+   Ordered by: cumulative time
+   List reduced from 337 to 15 due to restriction <15>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      2/1    0.049    0.025   76.880   76.880 C:\Users\Manohar S Naik\test1\bubble_flow_meter\src\bubble_detector.py:239(run_algorithm1)
+        1    3.048    3.048   76.679   76.679 C:\Users\Manohar S Naik\test1\bubble_flow_meter\src\bubble_detector.py:126(detect_and_track_video)
+    15676   31.275    0.002   31.286    0.002 {method 'read' of 'cv2.VideoCapture' objects}
+    15675   29.974    0.002   29.974    0.002 {method 'apply' of 'cv2.BackgroundSubtractorMOG2' objects}
+    31350    2.923    0.000    2.923    0.000 {morphologyEx}
+    15675    2.651    0.000    2.651    0.000 {findContours}
+     1119    0.003    0.000    2.028    0.002 C:\Users\Manohar S Naik\test1\.venv\Lib\site-packages\psutil\_pswindows.py:663(wrapper)
+      746    0.005    0.000    2.015    0.003 C:\Users\Manohar S Naik\test1\.venv\Lib\site-packages\psutil\_common.py:367(wrapper)
+      373    0.000    0.000    2.009    0.005 C:\Users\Manohar S Naik\test1\.venv\Lib\site-packages\psutil\__init__.py:937(num_threads)
+      373    0.001    0.000    2.007    0.005 C:\Users\Manohar S Naik\test1\.venv\Lib\site-packages\psutil\_pswindows.py:924(num_threads)
+      373    2.003    0.005    2.003    0.005 {built-in method psutil_windows.proc_info}
+      373    0.001    0.000    1.988    0.005 C:\Users\Manohar S Naik\test1\.venv\Lib\site-packages\psutil\_pswindows.py:721(_proc_info)
+    15675    1.625    0.000    1.631    0.000 {GaussianBlur}
+    15675    1.541    0.000    1.541    0.000 {cvtColor}
+   356426    0.810    0.000    0.810    0.000 {moments}
+
+

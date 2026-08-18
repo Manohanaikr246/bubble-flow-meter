@@ -1,0 +1,17 @@
+{
+  "video_filename": "5000 fast (2).mp4",
+  "total_capacity_ml": 5000.0,
+  "tick1_point_px": [
+    952,
+    1021
+  ],
+  "tick1_volume_ml": 1500.0,
+  "tick2_point_px": [
+    947,
+    179
+  ],
+  "tick2_volume_ml": 4500.0,
+  "slope_ml_per_px": -3.5629453681710213,
+  "intercept_ml": 5137.767220902613,
+  "ml_per_pixel": 3.5629453681710213
+}
