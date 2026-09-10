@@ -91,7 +91,7 @@ def extract_single_frame(video_path, frame_number, output_path):
 
 if __name__ == "__main__":
     # Example usage — adjust paths to your setup
-    sample_video = "data\\raw_videos\\camera\\MVI_3226.mp4"
+    sample_video = "data\\raw_videos\\camera\\5000 ml fast.mp4"
 
     # 1. Check video metadata first (fps matters a lot for time calc later)
     info = get_video_info(sample_video)
@@ -101,12 +101,12 @@ if __name__ == "__main__":
     extract_single_frame(
         sample_video,
         frame_number=0,
-        output_path="data/calibration/MVI_3226_ref.jpg"
+        output_path="data/calibration/5000 ml fast_ref.jpg"
     )
 
     # 3. Extract full frame sequence for detection dev/debugging
     extract_frames(
         sample_video,
-        output_dir="data/extracted_frames/MVI_3226_ref",
+        output_dir="data/extracted_frames/5000 ml fast_ref",
         every_n_frames=1
     )

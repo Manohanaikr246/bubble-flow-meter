@@ -1,0 +1,17 @@
+{
+  "video_filename": "MVI_3237.mp4",
+  "total_capacity_ml": 5000.0,
+  "tick1_point_px": [
+    811,
+    1
+  ],
+  "tick1_volume_ml": 2000.0,
+  "tick2_point_px": [
+    924,
+    219
+  ],
+  "tick2_volume_ml": 4500.0,
+  "slope_ml_per_px": 11.46788990825688,
+  "intercept_ml": 1988.532110091743,
+  "ml_per_pixel": 11.46788990825688
+}

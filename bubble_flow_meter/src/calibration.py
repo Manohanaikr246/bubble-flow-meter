@@ -164,21 +164,21 @@ def load_calibration(video_filename, save_dir="data/calibration"):
 
 if __name__ == "__main__":
     # Example usage for your "5000 ml fast.mp4" camera video
-    reference_frame = "data/calibration/MVI_3226_ref.jpg"
-    video_filename = "MVI_3226.mp4"
+    reference_frame = "data/calibration/5000 ml fast_ref.jpg"
+    video_filename = "5000 ml fast.mp4"
 
     # From your shared frame: you could read 1000 and 4000 directly off the tube.
     # If numbers aren't legible in other videos, compute these yourself:
     #   tick_volume = (tick_index_from_zero) * (total_capacity_ml / num_major_divisions)
-    tick1_volume_ml = 150.0   # <-- CHANGE: volume at the first tick you'll click
-    tick2_volume_ml = 450.0   # <-- CHANGE: volume at the second tick you'll click
+    tick1_volume_ml = 2000.0   # <-- CHANGE: volume at the first tick you'll click
+    tick2_volume_ml = 4500.0   # <-- CHANGE: volume at the second tick you'll click
 
     calibration_data = calibrate_video(
         reference_frame_path=reference_frame,
         tick1_volume_ml=tick1_volume_ml,
         tick2_volume_ml=tick2_volume_ml,
         video_filename=video_filename,
-        total_capacity_ml=500.0
+        total_capacity_ml=5000.0
     )
 
     print("\nFull calibration data:")

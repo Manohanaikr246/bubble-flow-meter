@@ -37,6 +37,14 @@ import time
 from pathlib import Path
 from multiprocessing import Pool, cpu_count
 
+# Progress bars are a convenience, not a dependency -- if tqdm isn't installed
+# the module still works, it just runs silently.
+try:
+    from tqdm import tqdm
+    _HAS_TQDM = True
+except ImportError:
+    _HAS_TQDM = False
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # STAGE 1: build the kymograph (parallelizable per-frame preprocessing)
@@ -71,18 +79,29 @@ def _process_frame_batch(args):
     return start_frame, columns
 
 
-def build_kymograph_serial(video_path, roi):
+def build_kymograph_serial(video_path, roi, show_progress=True):
     """
     STAGE 1, serial version: read every frame in order, collapse ROI width to
     a column of row-means, stack into the kymograph. Single-threaded control flow.
+
+    show_progress: display a live tqdm progress bar. Overhead is negligible
+    (microseconds per frame) and applies equally to the serial and parallel
+    paths, so speedup ratios remain valid with it enabled. Set False for an
+    absolutely pristine timing run.
     """
     x, y, w, h = roi
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise IOError(f"Could not open video: {video_path}")
     fps = cap.get(cv2.CAP_PROP_FPS)
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
     columns = []
+    bar = None
+    if show_progress and _HAS_TQDM:
+        bar = tqdm(total=total_frames, desc="Stage 1 (serial)  ",
+                   unit="frame", ncols=80, leave=True)
+
     while True:
         ret, frame = cap.read()
         if not ret:
@@ -90,13 +109,19 @@ def build_kymograph_serial(video_path, roi):
         roi_frame = frame[y:y + h, x:x + w]
         gray = cv2.cvtColor(roi_frame, cv2.COLOR_BGR2GRAY)
         columns.append(gray.mean(axis=1).astype(np.float32))
+        if bar is not None:
+            bar.update(1)
+
+    if bar is not None:
+        bar.close()
     cap.release()
 
     kymo = np.array(columns).T  # shape: (tube_height, num_frames)
     return kymo, fps
 
 
-def build_kymograph_parallel(video_path, roi, num_workers=None, frames_per_batch=None):
+def build_kymograph_parallel(video_path, roi, num_workers=None, frames_per_batch=None,
+                              show_progress=True):
     """
     STAGE 1, parallel version: split the video's frames into contiguous batches,
     process each batch in a separate process (each does independent row-averaging),
@@ -105,6 +130,11 @@ def build_kymograph_parallel(video_path, roi, num_workers=None, frames_per_batch
     This is the explicitly-parallelized stage -- the whole point of Algorithm 2's
     parallel story. Frame row-averaging has zero cross-frame dependency, so it's
     embarrassingly parallel.
+
+    show_progress: uses pool.imap (results stream back as each batch finishes)
+    rather than pool.map (which blocks until everything is done), so a live
+    progress bar is possible. imap preserves job order, so reassembly is still
+    correct without extra sorting.
     """
     video_path = str(video_path)
     cap = cv2.VideoCapture(video_path)
@@ -128,8 +158,15 @@ def build_kymograph_parallel(video_path, roi, num_workers=None, frames_per_batch
         start = end
 
     # Process batches in parallel
+    results = []
     with Pool(processes=num_workers) as pool:
-        results = pool.map(_process_frame_batch, jobs)
+        iterator = pool.imap(_process_frame_batch, jobs)
+        if show_progress and _HAS_TQDM:
+            iterator = tqdm(iterator, total=len(jobs),
+                            desc=f"Stage 1 ({num_workers} procs)",
+                            unit="batch", ncols=80, leave=True)
+        for r in iterator:
+            results.append(r)
 
     # Reassemble in frame order
     results.sort(key=lambda r: r[0])
@@ -199,7 +236,10 @@ def detect_streaks(kymo, fps, calibration, min_streak_len_frames=30,
     streaks = []
     if lines is not None:
         for l in lines:
-            x1, y1, x2, y2 = l[0]
+            # cv2.HoughLinesP output shape varies slightly across OpenCV
+            # versions/builds ((N,1,4) vs (N,4)) -- flatten defensively so
+            # this works regardless of which shape this build returns.
+            x1, y1, x2, y2 = np.asarray(l).reshape(-1)[:4]
             if x2 == x1:
                 continue  # vertical line in kymo = no time progression, skip
             # slope in kymo = (position pixels) / (time frames)
@@ -231,7 +271,8 @@ def detect_streaks(kymo, fps, calibration, min_streak_len_frames=30,
 
 def run_algorithm2(video_path, roi, calibration, use_parallel=False,
                    num_workers=None, save_kymograph_to=None,
-                   min_abs_slope=None, max_abs_slope=None, expected_flow_ml_per_min=None):
+                   min_abs_slope=None, max_abs_slope=None, expected_flow_ml_per_min=None,
+                   show_progress=True):
     """
     Full Algorithm 2 run: build kymograph (Stage 1, toggle serial/parallel) +
     detect streaks and compute flow rates (Stage 2, always serial).
@@ -240,21 +281,42 @@ def run_algorithm2(video_path, roi, calibration, use_parallel=False,
     docstring -- controls the physically-plausible slope band used to reject
     static-noise Hough fragments (tick-mark flicker) versus genuine bubble streaks.
 
+    show_progress: show live progress bars / status lines during the run.
+
     Returns a DataFrame of detected streaks with per-streak flow rates.
     """
-    if use_parallel:
-        kymo, fps = build_kymograph_parallel(video_path, roi, num_workers=num_workers)
-    else:
-        kymo, fps = build_kymograph_serial(video_path, roi)
+    mode = "PARALLEL" if use_parallel else "SERIAL"
+    if show_progress:
+        print(f"\n[Stage 1/2] Building kymograph ({mode})...")
 
+    t0 = time.perf_counter()
+    if use_parallel:
+        kymo, fps = build_kymograph_parallel(video_path, roi, num_workers=num_workers,
+                                             show_progress=show_progress)
+    else:
+        kymo, fps = build_kymograph_serial(video_path, roi, show_progress=show_progress)
+    t1 = time.perf_counter()
+
+    if show_progress:
+        print(f"[Stage 1/2] Done in {t1 - t0:.2f}s -- kymograph shape {kymo.shape}")
+        print(f"[Stage 2/2] Detecting streaks (edge detection + Hough transform)...")
+
+    t2 = time.perf_counter()
     streaks_df, diff_img = detect_streaks(
         kymo, fps, calibration,
         min_abs_slope=min_abs_slope, max_abs_slope=max_abs_slope,
         expected_flow_ml_per_min=expected_flow_ml_per_min,
     )
+    t3 = time.perf_counter()
+
+    if show_progress:
+        print(f"[Stage 2/2] Done in {t3 - t2:.2f}s")
 
     if save_kymograph_to is not None:
+        Path(save_kymograph_to).parent.mkdir(parents=True, exist_ok=True)
         cv2.imwrite(str(save_kymograph_to), diff_img)
+        if show_progress:
+            print(f"Kymograph image saved -> {save_kymograph_to}")
 
     n = len(streaks_df)
     if n > 0:
@@ -276,31 +338,12 @@ def load_calibration(video_filename, save_dir="data/calibration"):
 
 
 if __name__ == "__main__":
-    video_path = "data/raw_videos/camera/5000 ml fast.mp4"
-    video_filename = "5000 ml fast.mp4"
-    roi = (352, 1, 111, 477)
-
-    calibration = load_calibration(video_filename)
-
-    print("=== SERIAL run ===")
-    t0 = time.perf_counter()
-    streaks_serial = run_algorithm2(
-        video_path, roi, calibration, use_parallel=False,
-        save_kymograph_to="results/algorithm2/plots/kymograph_5000mlfast.png",
-    )
-    t1 = time.perf_counter()
-    print(f"Serial Stage-1+2 time: {t1 - t0:.2f}s\n")
-
-    print("=== PARALLEL run ===")
-    t0 = time.perf_counter()
-    streaks_parallel = run_algorithm2(
-        video_path, roi, calibration, use_parallel=True,
-    )
-    t1 = time.perf_counter()
-    print(f"Parallel Stage-1+2 time: {t1 - t0:.2f}s")
-
-    # Save streak results
-    out = Path("results/algorithm2/logs") / f"{Path(video_filename).stem}_streaks.csv"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    streaks_serial.to_csv(out, index=False)
-    print(f"\nStreaks saved -> {out}")
+    print("This file (algorithm2_kymograph.py) is a LIBRARY module -- it is not")
+    print("meant to be run directly, and has no video/ROI/calibration of its own.")
+    print()
+    print("To run Algorithm 2 on a video:")
+    print("  -> use src/run_algo2.py            (interactive, one video at a time)")
+    print("  -> use src/run_algo2_profiling.py  (profiling: serial vs parallel Stage 1)")
+    print()
+    print("Edit the 'CHANGE THESE' variables at the top of whichever of those")
+    print("two scripts you need, then run THAT script instead of this one.")

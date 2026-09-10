@@ -146,7 +146,7 @@ def process_video(video_filename, min_track_frames=50, r_squared_threshold=0.9):
 
 
 if __name__ == "__main__":
-    video_filename = "MVI_3226.mp4"
+    video_filename = "5000 ml fast.mp4"
     flow_df, summary = process_video(video_filename, min_track_frames=50, r_squared_threshold=0.9)
     print("\nPer-track detail:")
     print(flow_df.to_string())

@@ -263,9 +263,9 @@ def run_algorithm1(video_path, roi, min_blob_area=20, max_blob_area=5000,
 if __name__ == "__main__":
     # Example usage for a single video -- for batch runs across all 28 videos,
     # use run_pipeline.py instead, which reads per-video settings from manifest.csv
-    reference_frame = "data/calibration/MVI_3226_ref.jpg"
-    video_path = "data/raw_videos/camera/MVI_3226.mp4"
-    video_filename = "MVI_3226.mp4"
+    reference_frame = "data/calibration/5000 ml fast_ref.jpg"
+    video_path = "data/raw_videos/camera/5000 ml fast.mp4"
+    video_filename = "5000 ml fast.mp4"
 
     roi = select_roi(reference_frame)
 
